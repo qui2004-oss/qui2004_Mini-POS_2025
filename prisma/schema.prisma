@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       Int      @id @default(autoincrement())
+  name     String
+  email    String   @unique
+  password String
+  orders   Order[]
+}
+
+model Product {
+  id       Int      @id @default(autoincrement())
+  name     String
+  price    Float
+  stock    Int      @default(0)
+  image      String?     // link ảnh sản phẩm (có thể null)
+  category  Category?  @relation(fields: [categoryId], references: [id])
+  categoryId Int?       // khóa ngoại tới Category
+  productToppings ProductToppings[] // quan hệ nhiều-nhiều
+  orderItems OrderItem[]
+}
+
+model Customer {
+  id       Int      @id @default(autoincrement())
+  name     String
+  phone    String?   // có thể null
+  orders   Order[]
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id])
+  userId      Int
+  customer    Customer?   @relation(fields: [customerId], references: [id])
+  customerId  Int?
+  orderItems  OrderItem[]
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  order     Order    @relation(fields: [orderId], references: [id])
+  orderId   Int
+  product   Product  @relation(fields: [productId], references: [id])
+  productId Int
+  quantity  Int
+  price     Float
+}
+model Voucher {
+  id        Int     @id @default(autoincrement())
+  code      String  @unique   // Mã voucher (ví dụ: SALE50)
+  discount  Int               // Số tiền giảm
+  isActive  Boolean @default(true)  // Còn hiệu lực hay không
+  isInternal Boolean @default(false)  // nội bộ
+}
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique          // Tên category, ví dụ: "Nền trà sữa", "Topping"
+  products Product[]                     // Quan hệ 1-n với Product
+}
+model Topping {
+  id        Int       @id @default(autoincrement())
+  name      String
+  price     Float
+
+  productToppings ProductToppings[] // quan hệ nhiều-nhiều
+}
+
+model ProductToppings {
+  product   Product @relation(fields: [productId], references: [id])
+  productId Int
+
+  topping   Topping @relation(fields: [toppingId], references: [id])
+  toppingId Int
+
+  @@id([productId, toppingId])
+}
